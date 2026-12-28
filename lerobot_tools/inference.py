@@ -1,4 +1,4 @@
-"""Use pretrained or fine-tuned SmolVLA weights to predict simulator joint targets."""
+"""Use ACT, Diffusion, or SmolVLA checkpoints to predict simulator joint targets."""
 
 from pathlib import Path
 
@@ -24,20 +24,19 @@ def resolve_checkpoint(path):
     required = ("config.json", "policy_preprocessor.json", "policy_postprocessor.json")
     missing = [name for name in required if not (root / name).is_file()]
     if missing:
-        raise ValueError(f"Incomplete SmolVLA checkpoint at {root}: missing {', '.join(missing)}")
+        raise ValueError(f"Incomplete policy checkpoint at {root}: missing {', '.join(missing)}")
     if not any((root / name).is_file() for name in ("model.safetensors", "model.safetensors.index.json")):
         raise ValueError(f"No model weights found in {root}")
     return root
 
 
-class SmolVLAInference:
+class PolicyInference:
     def __init__(self, checkpoint, device="cuda"):
         self.checkpoint = resolve_checkpoint(checkpoint)
         import torch
         from lerobot.common.control_utils import predict_action
         from lerobot.configs import PreTrainedConfig
-        from lerobot.policies.factory import make_pre_post_processors
-        from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+        from lerobot.policies.factory import get_policy_class, make_pre_post_processors
 
         self.torch = torch
         self.device = torch.device(device)
@@ -47,9 +46,11 @@ class SmolVLAInference:
         config = PreTrainedConfig.from_pretrained(
             self.checkpoint, local_files_only=True, cli_overrides=[f"--device={device}"],
         )
-        if config.type != "smolvla":
-            raise ValueError(f"Expected a SmolVLA checkpoint, got {config.type!r}.")
-        expected_inputs = {"observation.state", *CAMERA_MAP.values()}
+        if config.type not in {"act", "diffusion", "smolvla"}:
+            raise ValueError(f"Unsupported policy type {config.type!r}. Expected act, diffusion, or smolvla.")
+        camera_map = CAMERA_MAP if config.type == "smolvla" else {}
+        cameras = camera_map.values() if camera_map else CAMERA_MAP.keys()
+        expected_inputs = {"observation.state", *cameras}
         if not expected_inputs.issubset(config.input_features or {}):
             raise ValueError("The checkpoint does not have the expected state and two camera features.")
         if tuple(config.input_features["observation.state"].shape) != (6,):
@@ -59,13 +60,17 @@ class SmolVLAInference:
         ) != (6,):
             raise ValueError("The checkpoint must predict six robot action values.")
 
-        self.policy = SmolVLAPolicy.from_pretrained(self.checkpoint, config=config, local_files_only=True)
+        # The checkpoint already contains the backbone weights.
+        if config.type in {"act", "diffusion"}:
+            config.pretrained_backbone_weights = None
+        policy_class = get_policy_class(config.type)
+        self.policy = policy_class.from_pretrained(self.checkpoint, config=config, local_files_only=True)
         self.preprocessor, self.postprocessor = make_pre_post_processors(
             policy_cfg=self.policy.config,
             pretrained_path=self.checkpoint,
             preprocessor_overrides={
                 "device_processor": {"device": str(self.device)},
-                "rename_observations_processor": {"rename_map": CAMERA_MAP},
+                "rename_observations_processor": {"rename_map": camera_map},
             },
         )
         self.predict_action = predict_action

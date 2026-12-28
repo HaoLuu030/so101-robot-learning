@@ -227,7 +227,7 @@ Run the command from the project root. Replace `<dataset>` with the raw batch fo
 
 The demo fine-tunes `lerobot/smolvla_base`. Use `--model <owner>/<checkpoint>` to start from a compatible pretrained checkpoint. If you omit both policy options, the launcher defaults to `lerobot/smolvla_base`.
 
-To train a new policy on the same dataset, replace `--model lerobot/smolvla_base` with `--policy.type=act` or `--policy.type=diffusion`. Use one option per run, and install the dependencies for your chosen policy in [Setup step 3](#3-set-up-so101-lerobot). The Isaac Sim evaluation examples currently support SmolVLA.
+To train a new policy on the same dataset, replace `--model lerobot/smolvla_base` with `--policy.type=act` or `--policy.type=diffusion`. Use one option per run, and install the dependencies for your chosen policy in [Setup step 3](#3-set-up-so101-lerobot). See [Section 4](#4-evaluate-your-policy) for the policies supported by Isaac Sim rollout and benchmarking.
 
 ### Example with SmolVLA
 
@@ -297,9 +297,11 @@ If training is interrupted again, point `--config_path` to the latest checkpoint
 
 ## 4. Evaluate your policy
 
-Run these commands from the project root to evaluate a SmolVLA policy in Isaac Sim. Both commands accept a checkpoint directory or its `pretrained_model/` subdirectory. Use the same `--task` and `--task-description` you used during collection. Both commands default to `single-pick-and-place`.
+Both `evaluation.rollout` and `evaluation.benchmark` support **ACT, Diffusion Policy, and SmolVLA**. Run them from the project root and pass a checkpoint directory or its `pretrained_model/` subdirectory. The commands read `config.json` to identify the policy, so you can use the same command for all three.
 
-The examples below use the latest checkpoint from the [SmolVLA training run in Section 3](#3-fine-tune-a-lerobot-policy) and the red cube scene from [Section 2](#2-collect-your-first-dataset).
+Use a checkpoint trained for this project’s SO-101 joint order, units, and camera layout. Both commands default to `single-pick-and-place`. If you used a different task during collection, pass the same `--task` here. For SmolVLA, also use the same `--task-description`.
+
+The examples below use the latest SmolVLA checkpoint from [Section 3](#3-fine-tune-a-lerobot-policy) and the red cube scene from [Section 2](#2-collect-your-first-dataset). To try ACT or Diffusion Policy, install the dependencies for your chosen policy in [Setup step 3](#3-set-up-so101-lerobot) and substitute its checkpoint path.
 
 ### Run a single rollout
 
@@ -338,7 +340,7 @@ This example tests the same checkpoint at 10 different cube starting positions p
   --output-dir outputs/benchmark/so101
 ```
 
-Choose a new output directory for each benchmark. To compare checkpoints, pass their paths together, separated by spaces. Each checkpoint gets the same starting positions, policy seed, step limit, and success criteria.
+Choose a new output directory for each benchmark. To compare policies, pass their checkpoint paths together, separated by spaces. You can mix ACT, Diffusion Policy, and SmolVLA in one run. Each checkpoint gets the same starting positions, policy seed, step limit, and success criteria.
 
 To preview a different grid, run `python scripts/scene.py view --task single-pick-and-place --grid ROWS COLUMNS` with your desired row and column counts. Replace `view` with `save` to save the grid in the task scene.
 

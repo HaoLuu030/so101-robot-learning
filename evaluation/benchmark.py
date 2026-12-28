@@ -1,4 +1,4 @@
-"""Compare SmolVLA checkpoints on identical, stratified cube placements."""
+"""Compare ACT, Diffusion, and SmolVLA checkpoints on identical, stratified cube placements."""
 
 import argparse
 import csv
@@ -12,7 +12,7 @@ from core.config import CUBE_SIZE, DEFAULT_TASK_NAME
 from core.episode import reset_at_home
 from core.randomizer import has_cube_clearance
 from evaluation.rollout import ema_alpha_value, nonnegative_int, positive_int, run_rollout
-from lerobot_tools.inference import SmolVLAInference, resolve_checkpoint
+from lerobot_tools.inference import PolicyInference, resolve_checkpoint
 from tasks.registry import DEFAULT_TASK, TASKS
 
 JOINT_NAMES = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
@@ -163,7 +163,7 @@ def main(argv=None):
         print(f"{len(trials)} paired trials per checkpoint; {len(skipped)} skipped cells.", flush=True)
         results = []
         for index, checkpoint in enumerate(checkpoints, 1):
-            policy = SmolVLAInference(checkpoint, device=args.device)
+            policy = PolicyInference(checkpoint, device=args.device)
             for trial in trials:
                 print(f"Checkpoint {index}/{len(checkpoints)}: {trial['trial_id']}", flush=True)
                 result = run_rollout(

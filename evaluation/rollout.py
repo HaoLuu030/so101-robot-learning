@@ -1,4 +1,4 @@
-"""Run a single SmolVLA episode in the saved tabletop scene."""
+"""Run a single ACT, Diffusion, or SmolVLA episode in the saved tabletop scene."""
 
 import argparse
 import atexit
@@ -18,7 +18,7 @@ from core.episode import initialize_scene
 from core.randomizer import DEFAULT_SPAWN_DISTRIBUTION, SPAWN_DISTRIBUTIONS
 from core.recorder import EpisodeRecorder
 from tasks.registry import DEFAULT_TASK, TASKS
-from lerobot_tools.inference import BASE_MODEL_ID, SmolVLAInference, resolve_checkpoint
+from lerobot_tools.inference import BASE_MODEL_ID, PolicyInference, resolve_checkpoint
 
 
 def released_in_tray(simulator, cube_index):
@@ -176,8 +176,8 @@ def main(argv=None):
         task_name = DEFAULT_TASK_NAME if args.task_name is None else args.task_name.strip()
         if not task_name:
             raise ValueError("Task instruction cannot be empty.")
-        if find_spec("lerobot") is None or find_spec("transformers") is None:
-            raise ValueError("Run with the LeRobot environment containing the smolvla training extra.")
+        if find_spec("lerobot") is None:
+            raise ValueError("Run with the so101-lerobot environment.")
         checkpoint = resolve_checkpoint(args.checkpoint)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(str(error))
@@ -212,7 +212,7 @@ def main(argv=None):
             env._APP.update()
             set_camera_view(eye=[0.53, -0.35, 0.70], target=[0.20, 0.0, 0.0], viewport_api=viewport)
             env._APP.update()
-        policy = SmolVLAInference(checkpoint, device=args.device)
+        policy = PolicyInference(checkpoint, device=args.device)
         result = run_rollout(
             simulator, policy, scene, task_name=task_name,
             randomizer_seed=args.spawn_seed, policy_seed=args.policy_seed, distribution=args.distribution,
