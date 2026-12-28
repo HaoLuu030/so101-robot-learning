@@ -22,9 +22,9 @@ The project uses two Python environments. Set up `so101-isaac` first. If you onl
 
 ### 1. Install prerequisites and clone the repository
 
-Start in a Bash terminal on an Ubuntu x86-64 workstation. The scene preview opens a desktop window. Check that your NVIDIA RTX GPU and driver support the pinned Isaac Sim 6.2 release and CUDA 13. [NVIDIA Isaac Sim requirements](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/requirements.html)
+Check that your system meets the [Isaac Sim 6.2 requirements](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/requirements.html), including GPU and driver compatibility. The setup commands below assume Bash on Ubuntu x86-64. The scene preview requires a graphical desktop.
 
-Run these checks before downloading the environments. `nvidia-smi` should list your GPU. On the reference checkout the two Python environments occupy about 26 GB together. Allow additional space for installation caches, recordings, pretrained weights, and checkpoints.
+Before installing, run `nvidia-smi` to confirm your GPU is visible and check your available disk space. The two Python environments used about 26 GB in the reference setup. Allow extra space for caches, recordings, model weights, and checkpoints.
 
 ```bash
 uname -m
