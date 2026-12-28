@@ -1,6 +1,8 @@
 """Run a single SmolVLA episode in the saved tabletop scene."""
 
 import argparse
+import atexit
+import os
 from importlib.util import find_spec
 import json
 from pathlib import Path
@@ -158,8 +160,11 @@ def main(argv=None):
                         help="Arm action EMA weight (0 < alpha <= 1; 1 disables smoothing)")
     parser.add_argument("--success-hold-steps", type=positive_int, default=10)
     parser.add_argument("--require-home", action="store_true", help="Also require the robot to return home")
+    parser.add_argument("--gui", action="store_true", help="Show the live Isaac Sim viewport")
     parser.add_argument("--record-dir", type=Path, help="Save the live rollout as a raw episode")
     args = parser.parse_args(argv)
+    if args.gui and sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+        parser.error("--gui needs DISPLAY. Run this command in a terminal on the graphical desktop.")
     try:
         task = TASKS[args.task]
         scene = task.load_scene(args.scene)
@@ -179,8 +184,34 @@ def main(argv=None):
 
     from core.simulator import Simulator
 
+    if args.gui:
+        os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
+        from isaacsim import SimulationApp
+        import env
+
+        env._APP = SimulationApp({"headless": False, "hide_ui": False, "disable_viewport_updates": False})
+        atexit.register(env._APP.close)
+        import carb
+        carb.settings.get_settings().set("/rtx/post/aa/op", 4)
+
     simulator = Simulator(capture_images=True, box_center=scene.tray_center)
     try:
+        if args.gui:
+            from isaacsim.core.utils.viewports import set_camera_view
+
+            from omni.kit.viewport.utility import create_viewport_window, get_active_viewport_window
+
+            window = get_active_viewport_window() or create_viewport_window("Rollout")
+            if window is None:
+                raise RuntimeError("Isaac Sim could not create a viewport window.")
+            window.visible = True
+            window.focus()
+            viewport = window.viewport_api
+            viewport.updates_enabled = True
+            viewport.camera_path = "/OmniverseKit_Persp"
+            env._APP.update()
+            set_camera_view(eye=[0.53, -0.35, 0.70], target=[0.20, 0.0, 0.0], viewport_api=viewport)
+            env._APP.update()
         policy = SmolVLAInference(checkpoint, device=args.device)
         result = run_rollout(
             simulator, policy, scene, task_name=task_name,

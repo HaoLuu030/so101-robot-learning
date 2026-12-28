@@ -47,3 +47,7 @@ Thumbs.db
 /data/
 
 record_test.py
+
+# Local architecture notes and drafts
+/arch/
+/draft/

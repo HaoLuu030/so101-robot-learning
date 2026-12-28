@@ -305,7 +305,7 @@ The examples below use the latest checkpoint from the [SmolVLA training run in S
   --task-description "<instruction>"
 ```
 
-A rollout runs one episode headlessly using the saved task scene and prints the result. To save camera frames for playback, add `--record-dir outputs/rollouts/red-cube`. Use the playback command from Section 2 with the episode path printed in the result.
+For a live demo, add `--gui` to the rollout command from a graphical desktop. Isaac Sim opens a viewport focused on the tabletop and closes it when the episode ends. By default, the rollout runs headlessly and prints the result. To save camera frames for playback, add `--record-dir outputs/rollouts/red-cube`. Use the playback command from Section 2 with the episode path printed in the result.
 
 ```bash
 .venv/so101-lerobot/bin/python -m evaluation.rollout \
