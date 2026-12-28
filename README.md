@@ -73,11 +73,13 @@ python -m venv --system-site-packages .venv/so101-lerobot
 .venv/so101-lerobot/bin/python -m pip install 'lerobot[dataset]==0.7.1'
 ```
 
-For SmolVLA training and evaluation, also install the SmolVLA extra.
+This walkthrough uses **SmolVLA** for the pick-and-place demo. To follow along, install its training dependencies in the environment you just created.
 
 ```bash
 .venv/so101-lerobot/bin/python -m pip install 'lerobot[dataset,smolvla]==0.7.1'
 ```
+
+If you want to train a different policy, install any dependencies listed for that policy. For example, Diffusion Policy uses the `diffusion` extra. You can browse the [LeRobot policy guides](https://huggingface.co/docs/lerobot/v0.7.1) and [pretrained checkpoints](https://huggingface.co/lerobot/models). If you choose a checkpoint, the training command in [Section 3](#3-fine-tune-a-lerobot-policy) downloads its weights on first use.
 
 Check that the converter can import its dependencies. If you installed SmolVLA, also run the second command to check the training entry point.
 
@@ -221,13 +223,15 @@ The project’s launcher runs [`lerobot.scripts.lerobot_train`](https://github.c
   --steps <steps> --batch-size <batch-size>
 ```
 
-Run the command from the project root. Replace `<dataset>` with the raw batch folder or its paired LeRobot export. Older batches with a nested `lerobot/` directory still work. Use the same registered task name you passed to the collector. If you omit `--task` or `--model`, the launcher defaults to `single-pick-and-place` and `lerobot/smolvla_base`, respectively.
+Run the command from the project root. Replace `<dataset>` with the raw batch folder or its paired LeRobot export. Older batches with a nested `lerobot/` directory still work. Use the same registered task name you passed to the collector. The default task is `single-pick-and-place`.
 
-To select a pretrained policy, copy its full `owner/model` ID from the [LeRobot model list](https://huggingface.co/lerobot/models). Check the model card for required dependencies and input features.
+The demo fine-tunes `lerobot/smolvla_base`. Use `--model <owner>/<checkpoint>` to start from a compatible pretrained checkpoint. If you omit both policy options, the launcher defaults to `lerobot/smolvla_base`.
+
+To train a new policy on the same dataset, replace `--model lerobot/smolvla_base` with `--policy.type=act` or `--policy.type=diffusion`. Use one option per run, and install the dependencies for your chosen policy in [Setup step 3](#3-set-up-so101-lerobot). The Isaac Sim evaluation examples currently support SmolVLA.
 
 ### Example with SmolVLA
 
-The first training run needs internet access to download pretrained weights from Hugging Face. This example fine-tunes SmolVLA on the 50-episode dataset from [Section 2](#2-collect-your-first-dataset). Install the SmolVLA extra as described in [Setup step 3](#3-set-up-so101-lerobot) and replace the example batch path with yours.
+This example fine-tunes SmolVLA on the 50-episode dataset from [Section 2](#2-collect-your-first-dataset). Replace the example batch path with yours.
 
 ```bash
 .venv/so101-lerobot/bin/python -m lerobot_tools.train \
@@ -237,7 +241,7 @@ The first training run needs internet access to download pretrained weights from
   --steps 20000 --batch-size 4
 ```
 
-For this task, the launcher maps the `front` and `wrist` cameras to `camera1` and `camera2`. Training uses CUDA by default. LeRobot saves a checkpoint every 1,000 steps and at the end.
+For this SmolVLA example, the launcher maps the `front` and `wrist` cameras to `camera1` and `camera2`. Training uses CUDA by default. LeRobot saves a checkpoint every 1,000 steps and at the end.
 
 ### Where training saves checkpoints
 

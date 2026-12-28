@@ -1,4 +1,4 @@
-"""Fine-tune a pretrained LeRobot policy on a local export for a registered task."""
+"""Train or fine-tune a LeRobot policy on a local export for a registered task."""
 
 import argparse
 import json
@@ -42,8 +42,10 @@ def main():
     parser.add_argument("dataset", type=Path, help="Raw batch directory or its LeRobot export")
     parser.add_argument("--task", choices=TASKS, default=DEFAULT_TASK,
                         help="Training task (default: %(default)s)")
-    parser.add_argument("--model", default=DEFAULT_MODEL,
-                        help="Hugging Face model ID (default: %(default)s). See https://huggingface.co/lerobot/models")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--model", help=f"Fine-tune a Hugging Face checkpoint (default: {DEFAULT_MODEL})")
+    selection.add_argument("--policy.type", dest="policy_type", metavar="TYPE",
+                           help="Train a LeRobot policy by type, for example act or diffusion")
     parser.add_argument("--output-dir", type=Path,
                         help="New run directory (default: outputs/train/so101_<model>_<task>_<episodes>ep)")
     parser.add_argument("--steps", type=positive_int, default=20_000)
@@ -52,9 +54,12 @@ def main():
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--dry-run", action="store_true", help="Check metadata and print the command")
     args = parser.parse_args()
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", args.model) or any(
-            part in {".", ".."} for part in args.model.split("/")):
+    model = args.model if args.model is not None else DEFAULT_MODEL
+    if args.model is not None and (not re.fullmatch(r"[\w.-]+/[\w.-]+", args.model) or any(
+            part in {".", ".."} for part in args.model.split("/"))):
         parser.error("--model must be a Hugging Face model ID such as lerobot/smolvla_base")
+    if args.policy_type is not None and not re.fullmatch(r"[\w-]+", args.policy_type):
+        parser.error("--policy.type must be a LeRobot policy type such as act or diffusion")
     training = TASKS[args.task].training()
 
     root = resolve_export(args.dataset)
@@ -76,13 +81,13 @@ def main():
     if missing:
         parser.error(f"Dataset is missing features: {', '.join(sorted(missing))}")
 
-    output_dir = (args.output_dir or default_output_dir(args.model, args.task, episodes)).resolve()
+    output_dir = (args.output_dir or default_output_dir(args.policy_type or model, args.task, episodes)).resolve()
     if output_dir.exists() or output_dir.is_relative_to(root):
         parser.error("--output-dir must be a new path outside the dataset export")
 
     command = [
         sys.executable, "-m", "lerobot.scripts.lerobot_train",
-        f"--policy.path={args.model}",
+        f"--policy.type={args.policy_type}" if args.policy_type else f"--policy.path={model}",
         f"--policy.device={args.device}",
         "--policy.push_to_hub=false",
         "--save_checkpoint_to_hub=false",
@@ -90,7 +95,7 @@ def main():
         f"--dataset.repo_id={training.DATASET_REPO_ID}",
         f"--dataset.root={root}",
         "--dataset.video_backend=pyav",
-        f"--rename_map={json.dumps(training.CAMERA_MAP)}",
+        *([] if args.policy_type else [f"--rename_map={json.dumps(training.CAMERA_MAP)}"]),
         f"--output_dir={output_dir}",
         f"--steps={args.steps}",
         f"--batch_size={args.batch_size}",
