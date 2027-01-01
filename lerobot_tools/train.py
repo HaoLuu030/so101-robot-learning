@@ -51,6 +51,7 @@ def main():
     parser.add_argument("--steps", type=positive_int, default=20_000)
     parser.add_argument("--batch-size", type=positive_int, default=4)
     parser.add_argument("--save-freq", type=positive_int, default=1_000)
+    parser.add_argument("--seed", type=int, default=1000, help="Training random seed (default: %(default)s)")
     parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
     parser.add_argument("--dry-run", action="store_true", help="Check metadata and print the command")
     args = parser.parse_args()
@@ -100,6 +101,7 @@ def main():
         f"--steps={args.steps}",
         f"--batch_size={args.batch_size}",
         f"--save_freq={args.save_freq}",
+        f"--seed={args.seed}",
     ]
     if args.dry_run:
         print(shlex.join(command))

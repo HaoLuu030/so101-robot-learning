@@ -261,6 +261,22 @@ The example above creates `outputs/train/so101_smolvla_base_single-pick-and-plac
 
 To choose your own path, add `--output-dir outputs/train/my-run`. Use a new directory outside the dataset export. Add `--dry-run` to check the dataset metadata and preview the training command, including the output path.
 
+### Set the training seed
+
+Add `--seed <number>` to choose the random seed for training. The default is `1000`. To measure how much results vary between runs, train the same dataset with several seeds and keep the other settings the same:
+
+```bash
+for seed in 1000 2000 3000; do
+  .venv/so101-lerobot/bin/python -m lerobot_tools.train \
+    <dataset-path> \
+    --model lerobot/smolvla_base \
+    --seed "$seed" \
+    --output-dir "outputs/train/my-run_seed$seed"
+done
+```
+
+Replace `<dataset-path>` with your raw batch or LeRobot export path. The seed is saved in each checkpoint's `train_config.json`.
+
 ### Resume training from a checkpoint
 
 If training stops early, resume from a checkpoint to keep the progress you saved. For example, if a 20,000-step run stops at step 12,400, you can pick up from the checkpoint at step 12,000.
